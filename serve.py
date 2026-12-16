@@ -23,10 +23,11 @@ HEADER = """// Copied from the Adobe Portfolio editor. Images are not included.
 // For a project, add files in images/<slug>/:
 //   cover.jpg (or .png / .webp) for the card
 //   01.jpg, 02.jpg, ... for the project page
-// Optional project fields: summary, role, platform, year, stats, ios, android.
+// Optional project fields: summary, role, platform, year, stats, ios, android, play.
 // stats: one short line, such as 1M+ downloads.
 // ios, android: store links. Leave one out when the game is not in that store.
 // platform: Mobile, PC, Web, Console. Separate several with commas.
+// play: https:// address of a browser build. Adds a Play button and an embedded game. Its host must be in the server's CSP frame-src.
 """
 
 

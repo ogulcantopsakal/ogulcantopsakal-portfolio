@@ -240,6 +240,7 @@ function projectEditor(slug) {
           <label class="grow">Stats <input data-field="stats" value="${escapeAttr(project.stats || "")}" placeholder="1M+ downloads" /></label>
           <label class="grow">App Store <input data-field="ios" value="${escapeAttr(project.ios || "")}" placeholder="https://apps.apple.com/..." /></label>
           <label class="grow">Google Play <input data-field="android" value="${escapeAttr(project.android || "")}" placeholder="https://play.google.com/..." /></label>
+          <label class="grow">Play in browser <input data-field="play" value="${escapeAttr(project.play || "")}" placeholder="https://..." /></label>
           <label>Section <select data-field="section">${options}</select></label>
           <button type="button" data-action="up" ${index === 0 ? "disabled" : ""}>Up</button>
           <button type="button" data-action="down" ${index === section.projects.length - 1 ? "disabled" : ""}>Down</button>
@@ -313,6 +314,7 @@ function readForms() {
     project.stats = card.querySelector('[data-field="stats"]').value.trim();
     project.ios = card.querySelector('[data-field="ios"]').value.trim();
     project.android = card.querySelector('[data-field="android"]').value.trim();
+    project.play = card.querySelector('[data-field="play"]').value.trim();
     const nextSection = card.querySelector('[data-field="section"]').value;
     const current = sectionOf(slug);
     if (current && current.id !== nextSection) {
@@ -326,7 +328,7 @@ function sitePayload() {
   const projects = {};
   for (const [slug, project] of Object.entries(draft.projects)) {
     const clean = { title: project.title };
-    for (const key of ["summary", "role", "platform", "year", "stats", "ios", "android"]) {
+    for (const key of ["summary", "role", "platform", "year", "stats", "ios", "android", "play"]) {
       if (project[key]) clean[key] = project[key];
     }
     projects[slug] = clean;

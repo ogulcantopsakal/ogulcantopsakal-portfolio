@@ -83,6 +83,13 @@ function publicSections() {
 
 function projectBlocks(project, galleryHtml) {
   const rows = [];
+  const play = playPath(project);
+  if (play) {
+    rows.push([
+      "Play",
+      `<div class="play-frame"><iframe src="${escapeHtml(play)}" title="${escapeHtml(project.title)}" loading="lazy"></iframe></div>`,
+    ]);
+  }
   const paragraphs = (project.summary || "")
     .split(/\n\s*\n/)
     .map((part) => part.trim())
@@ -272,7 +279,7 @@ function factsMarkup(sections) {
   const facts = [
     [slugs.length, "Games"],
     ...sections.map((section) => [section.projects.length, section.title]),
-    [studiosOf(slugs).length, "Studios"],
+    [studiosOf(slugs).filter((name) => name !== SIDE_PROJECT).length, "Studios"],
   ];
   return `
     <dl class="facts">
@@ -404,11 +411,24 @@ const STORES = [
   ["android", "Google Play"],
 ];
 
+const SIDE_PROJECT = "Side Project";
+
+function playPath(project) {
+  const play = project.play || "";
+  return /^https:\/\/[a-z0-9.-]+(\/[\w\-./]*)?$/i.test(play) ? play : "";
+}
+
 function storeLinks(project) {
   const links = STORES.filter(([key]) => /^https:\/\//.test(project[key] || "")).map(
     ([key, label]) =>
       `<a class="store-link" href="${escapeHtml(project[key])}" target="_blank" rel="noopener">${label}<span aria-hidden="true">↗</span></a>`
   );
+  const play = playPath(project);
+  if (play) {
+    links.unshift(
+      `<a class="store-link play-link" href="${escapeHtml(play)}" target="_blank" rel="noopener">Play in browser<span aria-hidden="true">↗</span></a>`
+    );
+  }
   return links.length ? `<p class="store-links">${links.join("")}</p>` : "";
 }
 
@@ -426,6 +446,7 @@ async function renderProject(slug) {
     document.querySelector("#main").innerHTML = `
       <h1 class="page-title">${escapeHtml(project.title)}</h1>
       ${credit.length ? `<p class="project-meta">${credit.map((part) => escapeHtml(part)).join(" · ")}</p>` : ""}
+      ${studioName(project.role) === SIDE_PROJECT ? `<p class="project-note">Personal project, made on my own time. Not affiliated with any studio or employer.</p>` : ""}
       ${project.stats ? `<p class="project-stats">${escapeHtml(project.stats)}</p>` : ""}
       ${storeLinks(project)}
       <div class="blocks project-copy">${projectBlocks(project, gallery)}</div>

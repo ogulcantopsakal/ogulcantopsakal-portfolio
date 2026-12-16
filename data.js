@@ -2,10 +2,11 @@
 // For a project, add files in images/<slug>/:
 //   cover.jpg (or .png / .webp) for the card
 //   01.jpg, 02.jpg, ... for the project page
-// Optional project fields: summary, role, platform, year, stats, ios, android.
+// Optional project fields: summary, role, platform, year, stats, ios, android, play.
 // stats: one short line, such as 1M+ downloads.
 // ios, android: store links. Leave one out when the game is not in that store.
 // platform: Mobile, PC, Web, Console. Separate several with commas.
+// play: https:// address of a browser build. Adds a Play button and an embedded game. Its host must be in the server's CSP frame-src.
 const SITE = {
   "name": "Ogulcan Topsakal",
   "tagline": "Welcome to my portfolio!",
@@ -47,6 +48,13 @@ const SITE = {
         "drop-jelly",
         "gun-assembly",
         "color-guys"
+      ]
+    },
+    {
+      "id": "side-projects",
+      "title": "Side Projects",
+      "projects": [
+        "chess-collect"
       ]
     },
     {
@@ -562,6 +570,14 @@ const SITE = {
       "platform": "Mobile",
       "year": "2022",
       "summary": "My first prototype hypercasual game that I released with SuperMesh Games. Your goal is to approach the present through history by the positive choices you make, and to include the inventions from that journey in your exhibition at the end of the level."
+    },
+    "chess-collect": {
+      "title": "Chess Collect",
+      "summary": "Chess Collect is a personal side project, made on my own time and not for a studio. It is a calm puzzle built on chess movement: move your pieces around a small board and collect every star before the moves run out. Sliding pieces collect every star they pass, so the puzzle is about finding lines that sweep the most stars in one move.\n\nThe game has 40 handmade levels. The rook, bishop, knight, pawn, queen and king arrive one at a time, each with a short intro, and later levels add rocks, switches and gates. Every level is checked by a solver, which also powers the in-game hint.\n\nIt runs in the browser on phone and desktop. Play it right on this page.",
+      "role": "Side Project · Web / Puzzle",
+      "platform": "Web",
+      "year": "2026",
+      "play": "https://chesscollect.ogulcantopsakal.com/"
     }
   }
 };
