@@ -178,7 +178,7 @@ const SITE = {
       "role": "SuperMesh Games · Mobile / Idle",
       "platform": "Mobile",
       "year": "2022",
-      "stats": "300K+ downloads",
+      "stats": "100K+ downloads",
       "ios": "https://apps.apple.com/us/app/gun-assembly/id6444002089"
     },
     "color-guys": {
