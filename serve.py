@@ -5,8 +5,6 @@ import cgi
 import json
 import re
 import shutil
-import urllib.request
-from concurrent.futures import ThreadPoolExecutor
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import unquote, urlparse
@@ -19,8 +17,8 @@ IMAGE_FILE = re.compile(r"^(cover|\d{2})\.(jpg|jpeg|png|webp)$", re.IGNORECASE)
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 MAX_IMAGE = 12 * 1024 * 1024
 MAX_REQUEST = 48 * 1024 * 1024
-COVER_CDN = "cdn.myportfolio.com"
-COVER_SITE = "8db36b1a-d8c5-40b4-a9ac-55a415596453"
+ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
+ALLOWED_ORIGINS = {f"http://{host}" for host in ALLOWED_HOSTS}
 HEADER = """// Copied from the Adobe Portfolio editor. Images are not included.
 // For a project, add files in images/<slug>/:
 //   cover.jpg (or .png / .webp) for the card
@@ -166,169 +164,6 @@ def add_gallery(folder, blobs):
         index += 1
 
 
-def cover_source(url):
-    parsed = urlparse(url)
-    if parsed.scheme != "https" or parsed.netloc != COVER_CDN:
-        raise ValueError("Cover link is not from the portfolio")
-    if not parsed.path.startswith(f"/{COVER_SITE}/"):
-        raise ValueError("Cover link is not from this portfolio")
-    if not parsed.path.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
-        raise ValueError("Cover link is not an image")
-    return url
-
-
-def download_cover(url):
-    request = urllib.request.Request(
-        cover_source(url),
-        headers={"User-Agent": "Mozilla/5.0", "Accept": "image/png,image/jpeg,image/webp,*/*"},
-    )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        data = response.read(MAX_IMAGE + 1)
-    if len(data) > MAX_IMAGE:
-        raise ValueError("Each image must be 12 MB or smaller")
-    sniff_ext(data)
-    return data
-
-
-def import_summaries(rows):
-    if not isinstance(rows, list):
-        raise ValueError("Description list is invalid")
-    site = read_site()
-    updated, kept, skipped = [], [], []
-    for row in rows:
-        if not isinstance(row, dict):
-            continue
-        slug = row.get("slug")
-        summary = row.get("summary")
-        if not isinstance(slug, str) or not SLUG.match(slug) or slug not in site["projects"]:
-            skipped.append(slug)
-            continue
-        if not isinstance(summary, str) or not summary.strip():
-            skipped.append(slug)
-            continue
-        project = site["projects"][slug]
-        if project.get("summary"):
-            kept.append(slug)
-            continue
-        project["summary"] = summary.strip()
-        updated.append(slug)
-    if updated:
-        write_site(site)
-    return {"updated": updated, "kept": kept, "skipped": skipped}
-
-
-def same_description(current, incoming):
-    incoming = (incoming or "").strip()
-    current = (current or "").strip()
-    if not incoming:
-        return True
-    if not current:
-        return False
-    left = set(re.findall(r"[a-z0-9]+", current.lower()))
-    right = set(re.findall(r"[a-z0-9]+", incoming.lower()))
-    if not right:
-        return True
-    return len(left & right) / len(right) >= 0.75
-
-
-def import_galleries(rows):
-    if not isinstance(rows, list):
-        raise ValueError("Gallery list is invalid")
-    aliases = {"tangled-hair": "tangled-pair", "soft-cars": "sort-cars"}
-    site = read_site()
-    projects = site["projects"]
-    saved, kept, skipped, failed, described = [], [], [], [], []
-    for row in rows:
-        if not isinstance(row, dict):
-            continue
-        raw_slug = row.get("slug")
-        slug = aliases.get(raw_slug, raw_slug)
-        if not isinstance(slug, str) or not SLUG.match(slug) or slug not in projects:
-            skipped.append(raw_slug)
-            continue
-        summary = row.get("summary")
-        if isinstance(summary, str) and len(summary.strip()) >= 20:
-            if not same_description(projects[slug].get("summary"), summary):
-                projects[slug]["summary"] = summary.strip()
-                described.append(slug)
-        images = row.get("images")
-        if not isinstance(images, list) or not images:
-            continue
-        folder = project_dir(slug)
-        if gallery_files(folder):
-            kept.append(slug)
-            continue
-        cover = cover_file(folder)
-        cover_data = cover.read_bytes() if cover else None
-        seen = []
-        for src in images:
-            if isinstance(src, str) and src not in seen:
-                seen.append(src)
-
-        def fetch_image(src):
-            try:
-                return download_cover(src)
-            except Exception as error:
-                return error
-
-        with ThreadPoolExecutor(max_workers=6) as pool:
-            downloaded = list(pool.map(fetch_image, seen))
-        blobs = []
-        for data in downloaded:
-            if isinstance(data, Exception):
-                failed.append({"slug": slug, "error": str(data)})
-                continue
-            if cover_data is not None and data == cover_data:
-                continue
-            blobs.append(data)
-        if not blobs:
-            skipped.append(slug)
-            continue
-        try:
-            add_gallery(folder, blobs)
-            saved.append({"slug": slug, "count": len(blobs)})
-        except Exception as error:
-            failed.append({"slug": slug, "error": str(error)})
-    if described:
-        write_site(site)
-    return {
-        "saved": saved,
-        "kept": kept,
-        "skipped": skipped,
-        "failed": failed,
-        "described": described,
-    }
-
-
-def import_covers(rows):
-    if not isinstance(rows, list):
-        raise ValueError("Cover list is invalid")
-    chosen = {}
-    for row in rows:
-        if not isinstance(row, dict):
-            continue
-        slug = row.get("slug")
-        src = row.get("src")
-        if isinstance(slug, str) and isinstance(src, str) and SLUG.match(slug):
-            chosen[slug] = src
-    projects = read_site()["projects"]
-    saved, kept, skipped, failed = [], [], [], []
-    for slug, src in chosen.items():
-        if slug not in projects:
-            skipped.append(slug)
-            continue
-        folder = project_dir(slug)
-        if cover_file(folder) is not None:
-            kept.append(slug)
-            continue
-        try:
-            write_cover(folder, download_cover(src))
-            saved.append(slug)
-        except Exception as error:
-            failed.append({"slug": slug, "error": str(error)})
-    return {"saved": saved, "kept": kept, "skipped": skipped, "failed": failed}
-
-
 def read_upload(item):
     data = item.file.read(MAX_IMAGE + 1)
     if len(data) > MAX_IMAGE:
@@ -344,22 +179,44 @@ class Handler(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
         super().end_headers()
 
-    def do_OPTIONS(self):
-        self.send_response(204)
-        self.end_headers()
+    def _host_ok(self):
+        # Answer only to this machine by name, which stops DNS rebinding.
+        if self.headers.get("Host", "").lower() in ALLOWED_HOSTS:
+            return True
+        self.send_error(403, "Unknown host")
+        return False
+
+    def _write_ok(self):
+        # Changes are accepted only from the editor page itself.
+        if not self._host_ok():
+            return False
+        origin = self.headers.get("Origin", "")
+        fetch_site = self.headers.get("Sec-Fetch-Site", "same-origin")
+        if origin.lower() in ALLOWED_ORIGINS and fetch_site == "same-origin":
+            return True
+        self.send_error(403, "Changes must come from the editor")
+        return False
+
+    def do_HEAD(self):
+        if self._host_ok():
+            super().do_HEAD()
 
     def do_GET(self):
+        if not self._host_ok():
+            return
         if urlparse(self.path).path == "/api/images":
             self._json(200, image_status())
             return
         super().do_GET()
 
     def do_POST(self):
+        if not self._write_ok():
+            return
         path = urlparse(self.path).path
         length = int(self.headers.get("Content-Length", "0"))
         if length > MAX_REQUEST:
@@ -380,26 +237,6 @@ class Handler(SimpleHTTPRequestHandler):
                 write_site(site)
                 self._json(200, {"ok": True})
                 return
-            if path == "/api/import-galleries":
-                rows = json.loads(self.rfile.read(length).decode("utf-8"))
-                self._json(200, import_galleries(rows))
-                return
-            if path == "/api/import-covers":
-                rows = json.loads(self.rfile.read(length).decode("utf-8"))
-                self._json(200, import_covers(rows))
-                return
-            if path == "/api/import-summaries":
-                rows = json.loads(self.rfile.read(length).decode("utf-8"))
-                self._json(200, import_summaries(rows))
-                return
-            if path == "/api/dump":
-                payload = json.loads(self.rfile.read(length).decode("utf-8"))
-                Path("/tmp/adobe-dump.json").write_text(
-                    json.dumps(payload, ensure_ascii=False, indent=2),
-                    encoding="utf-8",
-                )
-                self._json(200, {"ok": True})
-                return
             parts = [unquote(part) for part in path.strip("/").split("/")]
             if len(parts) == 3 and parts[:2] == ["api", "images"]:
                 self._upload(parts[2])
@@ -418,6 +255,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_error(404)
 
     def do_DELETE(self):
+        if not self._write_ok():
+            return
         parts = [unquote(part) for part in urlparse(self.path).path.strip("/").split("/")]
         try:
             if len(parts) == 3 and parts[:2] == ["api", "images"]:
