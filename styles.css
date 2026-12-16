@@ -257,6 +257,56 @@ input:focus-visible {
   margin-top: 40px;
 }
 
+/* Work / Personal: a small labelled rule above the sections of a group. */
+.group {
+  margin-top: 96px;
+}
+
+.filters + .group,
+.filters + .filter-empty + .group {
+  margin-top: 48px;
+}
+
+.group-heading {
+  margin: 0 0 24px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(28, 35, 52, 0.1);
+  color: var(--color-muted-text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 19.6px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.group-heading a {
+  color: inherit;
+}
+
+.group-heading a:hover {
+  color: var(--color-heading-text);
+}
+
+.group-heading + .index-block {
+  margin-top: 0;
+}
+
+.group .index-block + .index-block {
+  margin-top: 64px;
+}
+
+/* On a group's own page the heading is the page title. */
+h1.group-heading {
+  margin: 48px 0 24px;
+  padding: 0;
+  border: 0;
+  color: var(--color-heading-text);
+  font-size: 40px;
+  line-height: 46px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .index-heading {
   display: flex;
   align-items: baseline;
@@ -913,6 +963,16 @@ code {
 
   h1.index-heading {
     margin-top: 40px;
+  }
+
+  .group {
+    margin-top: 72px;
+  }
+
+  h1.group-heading {
+    margin-top: 40px;
+    font-size: 32px;
+    line-height: 40px;
   }
 
   .facts {

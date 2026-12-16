@@ -5,6 +5,7 @@
 // Optional project fields: summary, role, platform, year, stats, ios, android, play.
 // stats: one short line, such as 1M+ downloads.
 // ios, android: store links. Leave one out when the game is not in that store.
+// groups: the menu. Each group lists section ids; a section in no group gets its own menu item.
 // platform: Mobile, PC, Web, Console. Separate several with commas.
 // play: https:// address of a browser build. Adds a Play button and an embedded game. Its host must be in the server's CSP frame-src.
 const SITE = {
@@ -39,6 +40,25 @@ const SITE = {
       }
     ]
   },
+  "groups": [
+    {
+      "id": "work",
+      "title": "Work",
+      "sections": [
+        "releases",
+        "prototypes",
+        "tools",
+        "game-jams"
+      ]
+    },
+    {
+      "id": "personal",
+      "title": "Personal",
+      "sections": [
+        "personal-projects"
+      ]
+    }
+  ],
   "sections": [
     {
       "id": "releases",
@@ -51,8 +71,8 @@ const SITE = {
       ]
     },
     {
-      "id": "side-projects",
-      "title": "Side Projects",
+      "id": "personal-projects",
+      "title": "Personal Projects",
       "projects": [
         "chess-collect"
       ]
@@ -574,7 +594,7 @@ const SITE = {
     "chess-collect": {
       "title": "Chess Collect",
       "summary": "Chess Collect is a personal side project, made on my own time and not for a studio. It is a calm puzzle built on chess movement: move your pieces around a small board and collect every star before the moves run out. Sliding pieces collect every star they pass, so the puzzle is about finding lines that sweep the most stars in one move.\n\nThe game has 40 handmade levels. The rook, bishop, knight, pawn, queen and king arrive one at a time, each with a short intro, and later levels add rocks, switches and gates. Every level is checked by a solver, which also powers the in-game hint.\n\nIt runs in the browser on phone and desktop. Play it right on this page.",
-      "role": "Side Project · Web / Puzzle",
+      "role": "Personal · Web / Puzzle",
       "platform": "Web",
       "year": "2026",
       "play": "https://chesscollect.ogulcantopsakal.com/"

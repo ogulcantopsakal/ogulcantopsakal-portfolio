@@ -81,6 +81,32 @@ function publicSections() {
   return SITE.sections.filter((section) => section.projects.length > 0);
 }
 
+// The menu: groups of sections (Work, Personal). A section in no group becomes its own group.
+function allGroups() {
+  const listed = new Set();
+  const groups = (SITE.groups || []).map((group) => {
+    const sections = group.sections
+      .map((id) => SITE.sections.find((section) => section.id === id))
+      .filter(Boolean);
+    sections.forEach((section) => listed.add(section.id));
+    return { id: group.id, title: group.title, sections };
+  });
+  for (const section of SITE.sections) {
+    if (!listed.has(section.id)) groups.push({ id: section.id, title: section.title, sections: [section] });
+  }
+  return groups;
+}
+
+function publicGroups() {
+  return allGroups()
+    .map((group) => ({ ...group, sections: group.sections.filter((section) => section.projects.length > 0) }))
+    .filter((group) => group.sections.length > 0);
+}
+
+function groupOfSection(sectionId) {
+  return allGroups().find((group) => group.sections.some((section) => section.id === sectionId));
+}
+
 function projectBlocks(project, galleryHtml) {
   const rows = [];
   const play = playPath(project);
@@ -110,15 +136,14 @@ function projectBlocks(project, galleryHtml) {
     .join("");
 }
 
-function renderChrome(currentId) {
+function renderChrome(currentGroupId) {
   const nav = document.querySelector("#nav");
-  const sections = publicSections()
-    .map((section) => {
-      const current = section.id === currentId ? ' aria-current="page"' : "";
-      return `<a href="#/${section.id}"${current}>${escapeHtml(section.title)}</a>`;
+  nav.innerHTML = publicGroups()
+    .map((group) => {
+      const current = group.id === currentGroupId ? ' aria-current="page"' : "";
+      return `<a href="#/${group.id}"${current}>${escapeHtml(group.title)}</a>`;
     })
     .join("");
-  nav.innerHTML = sections;
 
   const social = document.querySelector("#social");
   social.innerHTML = `
@@ -245,20 +270,30 @@ function loadCovers(slugs) {
   }
 }
 
+// heading: h1, h2, h3, or "" for a block whose group heading already names it.
 function indexMarkup(section, heading = "h2", lead = "") {
   const entries = section.projects.map((slug, index) => entryMarkup(slug, index)).join("");
   const title = `
         <a href="#/${section.id}">${escapeHtml(section.title)}</a>
         <span class="count">${section.projects.length}</span>`;
-  const headingHtml =
-    heading === "h1"
-      ? `<h1 class="index-heading">${title}</h1>`
-      : `<h2 class="index-heading">${title}</h2>`;
+  const headingHtml = heading ? `<${heading} class="index-heading">${title}</${heading}>` : "";
   return `
     <section class="index-block" id="${section.id}">
       ${headingHtml}
       ${lead}
       <div class="index">${entries}</div>
+    </section>`;
+}
+
+// A group with one section shows that section's games right under the group heading.
+function groupMarkup(group, heading = "h2", lead = "") {
+  const single = group.sections.length === 1;
+  const inner = heading === "h1" ? "h2" : "h3";
+  return `
+    <section class="group" id="group-${group.id}">
+      <${heading} class="group-heading"><a href="#/${group.id}">${escapeHtml(group.title)}</a></${heading}>
+      ${lead}
+      ${group.sections.map((section) => indexMarkup(section, single ? "" : inner)).join("")}
     </section>`;
 }
 
@@ -274,12 +309,16 @@ function yearsOf(slugs) {
   return [...new Set(slugs.map((slug) => SITE.projects[slug].year).filter(Boolean))].sort().reverse();
 }
 
-function factsMarkup(sections) {
-  const slugs = sections.flatMap((section) => section.projects);
+function factsMarkup(groups) {
+  const slugs = groups.flatMap((group) => group.sections.flatMap((section) => section.projects));
   const facts = [
     [slugs.length, "Games"],
-    ...sections.map((section) => [section.projects.length, section.title]),
-    [studiosOf(slugs).filter((name) => name !== SIDE_PROJECT).length, "Studios"],
+    ...groups.flatMap((group) =>
+      group.sections.length === 1
+        ? [[group.sections[0].projects.length, group.title]]
+        : group.sections.map((section) => [section.projects.length, section.title])
+    ),
+    [studiosOf(slugs).filter((name) => name !== PERSONAL).length, "Studios"],
   ];
   return `
     <dl class="facts">
@@ -331,8 +370,12 @@ function applyFilters({ animate = true } = {}) {
       }
     }
     block.hidden = visible === 0;
-    block.querySelector(".count").textContent = visible;
+    const count = block.querySelector(".count");
+    if (count) count.textContent = visible;
     shown += visible;
+  }
+  for (const group of main.querySelectorAll(".group")) {
+    group.hidden = [...group.querySelectorAll(".index-block")].every((block) => block.hidden);
   }
   for (const chip of main.querySelectorAll(".chip")) {
     chip.setAttribute("aria-pressed", String(filters[chip.dataset.filter] === chip.dataset.value));
@@ -351,7 +394,8 @@ function renderHome() {
   renderToken += 1;
   document.title = SITE.name;
   renderChrome("");
-  const indexes = publicSections().map((section) => indexMarkup(section)).join("");
+  const groups = publicGroups();
+  const indexes = groups.map((group) => groupMarkup(group)).join("");
   const blocks = SITE.welcome.blocks
     .map(
       (block) => `
@@ -369,7 +413,7 @@ function renderHome() {
   filters.query = "";
   document.querySelector("#main").innerHTML = `
     <h1 class="lead">Unity game developer, building gameplay systems since 2021.</h1>
-    ${factsMarkup(sections)}
+    ${factsMarkup(groups)}
     ${filtersMarkup(sections.flatMap((section) => section.projects))}
     ${indexes}
     <section class="index-block about">
@@ -385,10 +429,28 @@ function studioName(role) {
   return role.split(" · ")[0];
 }
 
+function renderGroup(group) {
+  renderToken += 1;
+  document.title = `${group.title} — ${SITE.name}`;
+  renderChrome(group.id);
+  filters.studio = "";
+  filters.platform = "";
+  filters.year = "";
+  filters.query = "";
+  const slugs = group.sections.flatMap((section) => section.projects);
+  const filterBar = slugs.length > 1 ? filtersMarkup(slugs) : "";
+  document.querySelector("#main").innerHTML = `
+    ${groupMarkup(group, "h1", filterBar)}
+    <a class="back" href="#/">← Home</a>
+  `;
+  loadCovers(slugs);
+}
+
 function renderSection(section) {
   renderToken += 1;
+  const group = groupOfSection(section.id);
   document.title = `${section.title} — ${SITE.name}`;
-  renderChrome(section.id);
+  renderChrome(group ? group.id : section.id);
   const empty = section.projects.length
     ? ""
     : `<p class="empty-note">No pages in this section yet. Add them in the editor.</p>`;
@@ -401,7 +463,7 @@ function renderSection(section) {
   document.querySelector("#main").innerHTML = `
     ${section.projects.length ? indexMarkup(section, "h1", filterBar) : `<h1 class="page-title">${escapeHtml(section.title)}</h1>`}
     ${empty}
-    <a class="back" href="#/">← All work</a>
+    ${group && group.sections.length > 1 ? `<a class="back" href="#/${group.id}">← ${escapeHtml(group.title)}</a>` : `<a class="back" href="#/">← Home</a>`}
   `;
   loadCovers(section.projects);
 }
@@ -411,7 +473,7 @@ const STORES = [
   ["android", "Google Play"],
 ];
 
-const SIDE_PROJECT = "Side Project";
+const PERSONAL = "Personal";
 
 function playPath(project) {
   const play = project.play || "";
@@ -436,17 +498,21 @@ async function renderProject(slug) {
   const token = (renderToken += 1);
   const project = SITE.projects[slug];
   const section = sectionFor(slug);
+  const group = section ? groupOfSection(section.id) : null;
   document.title = `${project.title} — ${SITE.name}`;
-  renderChrome(section ? section.id : "");
-  const back = section
-    ? `<a class="back" href="#/${section.id}">← ${escapeHtml(section.title)}</a>`
+  renderChrome(group ? group.id : "");
+  // A one-section group is the page people know, so go back there.
+  const backTo =
+    group && group.sections.length === 1 ? { id: group.id, title: group.title } : section;
+  const back = backTo
+    ? `<a class="back" href="#/${backTo.id}">← ${escapeHtml(backTo.title)}</a>`
     : `<a class="back" href="#/">← Home</a>`;
   const credit = [studioName(project.role), platformsOf(project).join(" / "), project.year].filter(Boolean);
   const paint = (gallery) => {
     document.querySelector("#main").innerHTML = `
       <h1 class="page-title">${escapeHtml(project.title)}</h1>
       ${credit.length ? `<p class="project-meta">${credit.map((part) => escapeHtml(part)).join(" · ")}</p>` : ""}
-      ${studioName(project.role) === SIDE_PROJECT ? `<p class="project-note">Personal project, made on my own time. Not affiliated with any studio or employer.</p>` : ""}
+      ${studioName(project.role) === PERSONAL ? `<p class="project-note">Personal project, made on my own time. Not affiliated with any studio or employer.</p>` : ""}
       ${project.stats ? `<p class="project-stats">${escapeHtml(project.stats)}</p>` : ""}
       ${storeLinks(project)}
       <div class="blocks project-copy">${projectBlocks(project, gallery)}</div>
@@ -468,7 +534,7 @@ async function renderProject(slug) {
   paint(gallery);
 }
 
-const MOVED = { "mobile-releases": "releases", "mobile-prototypes": "prototypes" };
+const MOVED = { "mobile-releases": "releases", "mobile-prototypes": "prototypes", "side-projects": "personal" };
 
 function route() {
   const path = (location.hash.replace(/^#\/?/, "") || "").split("/")[0];
@@ -478,6 +544,11 @@ function route() {
   }
   if (!path || path === "image-todo") {
     renderHome();
+    return;
+  }
+  const group = publicGroups().find((item) => item.id === path);
+  if (group) {
+    renderGroup(group);
     return;
   }
   const section = SITE.sections.find((item) => item.id === path);

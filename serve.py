@@ -26,6 +26,7 @@ HEADER = """// Copied from the Adobe Portfolio editor. Images are not included.
 // Optional project fields: summary, role, platform, year, stats, ios, android, play.
 // stats: one short line, such as 1M+ downloads.
 // ios, android: store links. Leave one out when the game is not in that store.
+// groups: the menu. Each group lists section ids; a section in no group gets its own menu item.
 // platform: Mobile, PC, Web, Console. Separate several with commas.
 // play: https:// address of a browser build. Adds a Play button and an embedded game. Its host must be in the server's CSP frame-src.
 """
