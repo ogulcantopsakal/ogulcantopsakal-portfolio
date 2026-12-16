@@ -235,6 +235,7 @@ function projectEditor(slug) {
           <label>Title <input data-field="title" value="${escapeAttr(project.title)}" /></label>
           <label class="description">Description <textarea data-field="summary">${escapeText(project.summary || "")}</textarea></label>
           <label>Role <input data-field="role" value="${escapeAttr(project.role || "")}" placeholder="Gameplay" /></label>
+          <label>Platform <input data-field="platform" value="${escapeAttr(project.platform || "")}" placeholder="Mobile, PC" /></label>
           <label>Year <input data-field="year" value="${escapeAttr(project.year || "")}" maxlength="9" placeholder="2024" /></label>
           <label class="grow">Link <input data-field="link" value="${escapeAttr(project.link || "")}" placeholder="https://" /></label>
           <label>Section <select data-field="section">${options}</select></label>
@@ -305,6 +306,7 @@ function readForms() {
     project.title = title.value.trim() || project.title;
     project.summary = card.querySelector('[data-field="summary"]').value.trim();
     project.role = card.querySelector('[data-field="role"]').value.trim();
+    project.platform = card.querySelector('[data-field="platform"]').value.trim();
     project.year = card.querySelector('[data-field="year"]').value.trim();
     project.link = card.querySelector('[data-field="link"]').value.trim();
     const nextSection = card.querySelector('[data-field="section"]').value;
@@ -320,7 +322,7 @@ function sitePayload() {
   const projects = {};
   for (const [slug, project] of Object.entries(draft.projects)) {
     const clean = { title: project.title };
-    for (const key of ["summary", "role", "year", "link"]) {
+    for (const key of ["summary", "role", "platform", "year", "link"]) {
       if (project[key]) clean[key] = project[key];
     }
     projects[slug] = clean;
@@ -387,7 +389,7 @@ document.querySelector("#add-project").addEventListener("submit", (event) => {
   const title = form.title.value.trim();
   const slug = uniqueSlug(title);
   removedSlugs.delete(slug);
-  draft.projects[slug] = { title, summary: form.summary.value.trim() };
+  draft.projects[slug] = { title, summary: form.summary.value.trim(), platform: "Mobile" };
   draft.sections.find((section) => section.id === form.section.value).projects.push(slug);
   const sectionId = form.section.value;
   form.reset();

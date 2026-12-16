@@ -25,7 +25,8 @@ HEADER = """// Copied from the Adobe Portfolio editor. Images are not included.
 // For a project, add files in images/<slug>/:
 //   cover.jpg (or .png / .webp) for the card
 //   01.jpg, 02.jpg, ... for the project page
-// Optional project fields: summary, role, year, link.
+// Optional project fields: summary, role, platform, year, link.
+// platform: Mobile, PC, Web, Console. Separate several with commas.
 """
 
 

@@ -121,15 +121,24 @@ function renderChrome(currentId) {
   `;
 }
 
+function platformsOf(project) {
+  return (project.platform || "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
 function entryMarkup(slug, index) {
   const project = SITE.projects[slug];
   const studio = studioName(project.role);
+  const platforms = platformsOf(project);
+  const detail = [project.year, platforms.join(" / ")].filter(Boolean).join(" · ");
   const meta = [
     studio ? `<span class="studio">${escapeHtml(studio)}</span>` : "",
-    project.year ? `<span class="year">${escapeHtml(project.year)}</span>` : "",
+    detail ? `<span class="year">${escapeHtml(detail)}</span>` : "",
   ].join("");
   return `
-    <a class="entry" href="#/${slug}" data-title="${escapeHtml(project.title)}" data-studio="${escapeHtml(studio)}" data-year="${escapeHtml(project.year || "")}" style="--i:${index}">
+    <a class="entry" href="#/${slug}" data-title="${escapeHtml(project.title)}" data-studio="${escapeHtml(studio)}" data-year="${escapeHtml(project.year || "")}" data-platform="${escapeHtml(platforms.map((name) => `|${name}|`).join(""))}" style="--i:${index}">
       <span class="entry-cover placeholder" data-frame="${slug}"></span>
       <span class="entry-title">${escapeHtml(project.title)}</span>
       <span class="entry-meta">${meta}</span>
@@ -249,6 +258,10 @@ function studiosOf(slugs) {
   return [...new Set(slugs.map((slug) => studioName(SITE.projects[slug].role)).filter(Boolean))];
 }
 
+function allPlatforms(slugs) {
+  return [...new Set(slugs.flatMap((slug) => platformsOf(SITE.projects[slug])))];
+}
+
 function yearsOf(slugs) {
   return [...new Set(slugs.map((slug) => SITE.projects[slug].year).filter(Boolean))].sort().reverse();
 }
@@ -257,7 +270,7 @@ function factsMarkup(sections) {
   const slugs = sections.flatMap((section) => section.projects);
   const facts = [
     [slugs.length, "Games"],
-    ...sections.map((section) => [section.projects.length, section.title.replace(/^Mobile /, "")]),
+    ...sections.map((section) => [section.projects.length, section.title]),
     [studiosOf(slugs).length, "Studios"],
   ];
   return `
@@ -279,16 +292,18 @@ function chipGroup(name, label, values) {
 }
 
 function filtersMarkup(slugs) {
+  const platforms = allPlatforms(slugs);
   return `
     <div class="filters">
       <label class="search"><span>Search</span><input type="search" placeholder="Game name" aria-label="Search games"></label>
       ${chipGroup("studio", "Studio", studiosOf(slugs))}
+      ${platforms.length > 1 ? chipGroup("platform", "Platform", platforms) : ""}
       ${chipGroup("year", "Year", yearsOf(slugs))}
     </div>
     <p class="filter-empty" hidden>No games match.</p>`;
 }
 
-const filters = { studio: "", year: "", query: "" };
+const filters = { studio: "", platform: "", year: "", query: "" };
 
 function applyFilters({ animate = true } = {}) {
   const main = document.querySelector("#main");
@@ -299,6 +314,7 @@ function applyFilters({ animate = true } = {}) {
       const match =
         (!filters.query || entry.dataset.title.toLowerCase().includes(filters.query)) &&
         (!filters.studio || entry.dataset.studio === filters.studio) &&
+        (!filters.platform || entry.dataset.platform.includes(`|${filters.platform}|`)) &&
         (!filters.year || entry.dataset.year === filters.year);
       entry.hidden = !match;
       if (match) {
@@ -340,6 +356,7 @@ function renderHome() {
 
   const sections = publicSections();
   filters.studio = "";
+  filters.platform = "";
   filters.year = "";
   filters.query = "";
   document.querySelector("#main").innerHTML = `
@@ -369,6 +386,7 @@ function renderSection(section) {
     : `<p class="empty-note">No pages in this section yet. Add them in the editor.</p>`;
 
   filters.studio = "";
+  filters.platform = "";
   filters.year = "";
   filters.query = "";
   const filterBar = section.projects.length > 1 ? filtersMarkup(section.projects) : "";
@@ -389,7 +407,7 @@ async function renderProject(slug) {
   const back = section
     ? `<a class="back" href="#/${section.id}">← ${escapeHtml(section.title)}</a>`
     : `<a class="back" href="#/">← Home</a>`;
-  const credit = [studioName(project.role), project.year].filter(Boolean);
+  const credit = [studioName(project.role), platformsOf(project).join(" / "), project.year].filter(Boolean);
   const paint = (gallery) => {
     document.querySelector("#main").innerHTML = `
       <h1 class="page-title">${escapeHtml(project.title)}</h1>
@@ -413,8 +431,14 @@ async function renderProject(slug) {
   paint(gallery);
 }
 
+const MOVED = { "mobile-releases": "releases", "mobile-prototypes": "prototypes" };
+
 function route() {
   const path = (location.hash.replace(/^#\/?/, "") || "").split("/")[0];
+  if (MOVED[path]) {
+    location.replace(`#/${MOVED[path]}`);
+    return;
+  }
   if (!path || path === "image-todo") {
     renderHome();
     return;
