@@ -142,6 +142,7 @@ function entryMarkup(slug, index) {
       <span class="entry-cover placeholder" data-frame="${slug}"></span>
       <span class="entry-title">${escapeHtml(project.title)}</span>
       <span class="entry-meta">${meta}</span>
+      ${project.stats ? `<span class="entry-stats">${escapeHtml(project.stats)}</span>` : ""}
     </a>`;
 }
 
@@ -398,6 +399,19 @@ function renderSection(section) {
   loadCovers(section.projects);
 }
 
+const STORES = [
+  ["ios", "App Store"],
+  ["android", "Google Play"],
+];
+
+function storeLinks(project) {
+  const links = STORES.filter(([key]) => /^https:\/\//.test(project[key] || "")).map(
+    ([key, label]) =>
+      `<a class="store-link" href="${escapeHtml(project[key])}" target="_blank" rel="noopener">${label}<span aria-hidden="true">↗</span></a>`
+  );
+  return links.length ? `<p class="store-links">${links.join("")}</p>` : "";
+}
+
 async function renderProject(slug) {
   const token = (renderToken += 1);
   const project = SITE.projects[slug];
@@ -412,6 +426,8 @@ async function renderProject(slug) {
     document.querySelector("#main").innerHTML = `
       <h1 class="page-title">${escapeHtml(project.title)}</h1>
       ${credit.length ? `<p class="project-meta">${credit.map((part) => escapeHtml(part)).join(" · ")}</p>` : ""}
+      ${project.stats ? `<p class="project-stats">${escapeHtml(project.stats)}</p>` : ""}
+      ${storeLinks(project)}
       <div class="blocks project-copy">${projectBlocks(project, gallery)}</div>
       ${back}
     `;

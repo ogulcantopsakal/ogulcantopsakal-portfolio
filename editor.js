@@ -237,7 +237,9 @@ function projectEditor(slug) {
           <label>Role <input data-field="role" value="${escapeAttr(project.role || "")}" placeholder="Gameplay" /></label>
           <label>Platform <input data-field="platform" value="${escapeAttr(project.platform || "")}" placeholder="Mobile, PC" /></label>
           <label>Year <input data-field="year" value="${escapeAttr(project.year || "")}" maxlength="9" placeholder="2024" /></label>
-          <label class="grow">Link <input data-field="link" value="${escapeAttr(project.link || "")}" placeholder="https://" /></label>
+          <label class="grow">Stats <input data-field="stats" value="${escapeAttr(project.stats || "")}" placeholder="1M+ downloads" /></label>
+          <label class="grow">App Store <input data-field="ios" value="${escapeAttr(project.ios || "")}" placeholder="https://apps.apple.com/..." /></label>
+          <label class="grow">Google Play <input data-field="android" value="${escapeAttr(project.android || "")}" placeholder="https://play.google.com/..." /></label>
           <label>Section <select data-field="section">${options}</select></label>
           <button type="button" data-action="up" ${index === 0 ? "disabled" : ""}>Up</button>
           <button type="button" data-action="down" ${index === section.projects.length - 1 ? "disabled" : ""}>Down</button>
@@ -308,7 +310,9 @@ function readForms() {
     project.role = card.querySelector('[data-field="role"]').value.trim();
     project.platform = card.querySelector('[data-field="platform"]').value.trim();
     project.year = card.querySelector('[data-field="year"]').value.trim();
-    project.link = card.querySelector('[data-field="link"]').value.trim();
+    project.stats = card.querySelector('[data-field="stats"]').value.trim();
+    project.ios = card.querySelector('[data-field="ios"]').value.trim();
+    project.android = card.querySelector('[data-field="android"]').value.trim();
     const nextSection = card.querySelector('[data-field="section"]').value;
     const current = sectionOf(slug);
     if (current && current.id !== nextSection) {
@@ -322,7 +326,7 @@ function sitePayload() {
   const projects = {};
   for (const [slug, project] of Object.entries(draft.projects)) {
     const clean = { title: project.title };
-    for (const key of ["summary", "role", "platform", "year", "link"]) {
+    for (const key of ["summary", "role", "platform", "year", "stats", "ios", "android"]) {
       if (project[key]) clean[key] = project[key];
     }
     projects[slug] = clean;

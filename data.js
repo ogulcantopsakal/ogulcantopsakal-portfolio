@@ -2,7 +2,9 @@
 // For a project, add files in images/<slug>/:
 //   cover.jpg (or .png / .webp) for the card
 //   01.jpg, 02.jpg, ... for the project page
-// Optional project fields: summary, role, platform, year, link.
+// Optional project fields: summary, role, platform, year, stats, ios, android.
+// stats: one short line, such as 1M+ downloads.
+// ios, android: store links. Leave one out when the game is not in that store.
 // platform: Mobile, PC, Web, Console. Separate several with commas.
 const SITE = {
   "name": "Ogulcan Topsakal",
@@ -128,7 +130,9 @@ const SITE = {
       "role": "Cheer Games · Mobile / Puzzle",
       "platform": "Mobile",
       "year": "2026",
-      "link": "https://apps.apple.com/us/app/merge-bubbles-word-game/id6766297786"
+      "stats": "1M+ players",
+      "ios": "https://apps.apple.com/us/app/merge-bubbles-word-game/id6766297786",
+      "android": "https://play.google.com/store/apps/details?id=com.games.mergebubbles"
     },
     "drop-jelly": {
       "title": "Drop Jelly",
@@ -136,7 +140,9 @@ const SITE = {
       "role": "SuperMesh Games · Mobile / Puzzle",
       "platform": "Mobile",
       "year": "2024",
-      "link": "https://apps.apple.com/us/app/drop-jelly/id6476603587"
+      "stats": "2M+ downloads",
+      "ios": "https://apps.apple.com/us/app/drop-jelly/id6476603587",
+      "android": "https://play.google.com/store/apps/details?id=games.supermesh.dropjellies"
     },
     "gun-assembly": {
       "title": "Gun Assembly",
@@ -144,7 +150,8 @@ const SITE = {
       "role": "SuperMesh Games · Mobile / Idle",
       "platform": "Mobile",
       "year": "2022",
-      "link": "https://apps.apple.com/us/app/gun-assembly/id6444002089"
+      "stats": "300K+ downloads",
+      "ios": "https://apps.apple.com/us/app/gun-assembly/id6444002089"
     },
     "color-guys": {
       "title": "Color Guys",
@@ -152,7 +159,7 @@ const SITE = {
       "role": "SuperMesh Games · Mobile / Arcade Idle",
       "platform": "Mobile",
       "year": "2022",
-      "link": "https://apps.apple.com/us/app/color-guys/id1612669134"
+      "stats": "25K+ downloads"
     },
     "wonder-ball": {
       "title": "Wonder Ball",
@@ -160,15 +167,14 @@ const SITE = {
       "role": "Cheer Games · Mobile / Puzzle",
       "platform": "Mobile",
       "year": "2026",
-      "link": "https://play.google.com/store/apps/details?id=com.cheergames.cantoss&hl=en"
+      "android": "https://play.google.com/store/apps/details?id=com.cheergames.cantoss"
     },
     "yarn-maze": {
       "title": "Yarn Maze",
       "summary": "Yarn Maze is a mobile puzzle game published by Cheer Games. I worked on the project as the founding developer, building the core technical foundation before handing it off to another developer for final content and polish.\n\nMy contributions included the base level generation and level-building framework, snake movement logic, and dynamic snake size increment/decrement handling. I also developed the dynamic snake model generation system, wrote the base shaders, and handled core performance optimization to keep gameplay smooth. In addition, I built a custom level editor using JavaScript in Cursor to speed up level design and iteration.",
       "role": "Cheer Games · Mobile / Puzzle",
       "platform": "Mobile",
-      "year": "2026",
-      "link": "https://apps.apple.com/us/app/yarn-maze/id6769465662"
+      "year": "2026"
     },
     "ducky-dash": {
       "title": "Ducky Dash",
@@ -176,7 +182,7 @@ const SITE = {
       "role": "Cheer Games · Mobile / Puzzle",
       "platform": "Mobile",
       "year": "2026",
-      "link": "https://apps.apple.com/es/app/ducky-dash-loop-puzzle/id6758933664?l=en-GB&platform=watch"
+      "ios": "https://apps.apple.com/us/app/ducky-dash-loop-puzzle/id6758933664"
     },
     "travel-sort": {
       "title": "Travel Sort",
@@ -184,7 +190,7 @@ const SITE = {
       "role": "Cheer Games · Mobile / Puzzle",
       "platform": "Mobile",
       "year": "2025",
-      "link": "https://apps.apple.com/us/app/travel-sort/id6754877852"
+      "ios": "https://apps.apple.com/us/app/travel-sort/id6754877852"
     },
     "filled-numbers": {
       "title": "Filled Numbers",
