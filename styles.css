@@ -732,7 +732,6 @@ h1.index-heading {
   max-width: 100%;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
   padding-bottom: 12px;
   cursor: grab;
   touch-action: pan-x pan-y pinch-zoom;
@@ -741,7 +740,6 @@ h1.index-heading {
 
 .gallery.dragging {
   cursor: grabbing;
-  scroll-snap-type: none;
 }
 
 .shot {
@@ -752,7 +750,6 @@ h1.index-heading {
   border-radius: 16px;
   background: transparent;
   cursor: zoom-in;
-  scroll-snap-align: start;
 }
 
 .shot img {
