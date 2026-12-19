@@ -74,7 +74,8 @@ const SITE = {
       "id": "personal-projects",
       "title": "Personal Projects",
       "projects": [
-        "chess-collect"
+        "chess-collect",
+        "dicey-heights"
       ]
     },
     {
@@ -598,6 +599,14 @@ const SITE = {
       "platform": "Web",
       "year": "2026",
       "play": "https://chesscollect.ogulcantopsakal.com/"
+    },
+    "dicey-heights": {
+      "title": "Dicey Heights",
+      "summary": "Roll dice floor by floor, hire helpers, save energy for one big roll.\n\nDicey Heights is a personal side project: an idle game prototype. Each floor is a dice table whose dice roll on their own and earn coins. Upgrades and rules make the rolls stack up, and while you are away the dice charge energy for one big roll by hand when you come back. The prototype stops after three rooms.\n\nIt runs in the browser on phone and desktop.",
+      "role": "Personal · Web / Idle",
+      "platform": "Web",
+      "year": "2026",
+      "play": "https://diceyheights.ogulcantopsakal.com/"
     }
   }
 };
