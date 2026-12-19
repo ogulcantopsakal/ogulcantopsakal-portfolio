@@ -159,7 +159,7 @@ const SITE = {
       "role": "Cheer Games · Mobile / Puzzle",
       "platform": "Mobile",
       "year": "2026",
-      "stats": "1M+ players",
+      "stats": "2M+ downloads",
       "ios": "https://apps.apple.com/us/app/merge-bubbles-word-game/id6766297786",
       "android": "https://play.google.com/store/apps/details?id=com.games.mergebubbles"
     },
