@@ -594,7 +594,7 @@ const SITE = {
     },
     "chess-collect": {
       "title": "Chess Collect",
-      "summary": "Chess Collect is a personal side project. It is a calm puzzle built on chess movement: move your pieces around a small board and collect every star before the moves run out. Sliding pieces collect every star they pass, so the puzzle is about finding lines that sweep the most stars in one move.\n\nThe rook, bishop, knight, pawn, queen and king arrive one at a time, each with a short intro, and later levels add rocks, switches and gates. Every level is checked by a solver, which also powers the in-game hint.\n\nIt runs in the browser on phone and desktop. Play it right on this page.",
+      "summary": "Chess Collect is a personal side project. It is a calm puzzle built on chess movement: move your pieces around a small board and collect every star before the moves run out. Sliding pieces collect every star they pass, so the puzzle is about finding lines that sweep the most stars in one move.\n\nThe rook, bishop, knight, pawn, queen and king arrive one at a time, each with a short intro, and later levels add rocks, switches and gates. Every level is checked by a solver, which also powers the in-game hint.\n\nIt runs in the browser on phone and desktop.",
       "role": "Personal · Web / Puzzle",
       "platform": "Web",
       "year": "2026",
