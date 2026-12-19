@@ -109,13 +109,6 @@ function groupOfSection(sectionId) {
 
 function projectBlocks(project, galleryHtml) {
   const rows = [];
-  const play = playPath(project);
-  if (play) {
-    rows.push([
-      "Play",
-      `<div class="play-frame"><iframe src="${escapeHtml(play)}" title="${escapeHtml(project.title)}" loading="lazy"></iframe></div>`,
-    ]);
-  }
   const paragraphs = (project.summary || "")
     .split(/\n\s*\n/)
     .map((part) => part.trim())

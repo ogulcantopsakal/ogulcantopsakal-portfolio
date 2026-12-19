@@ -425,24 +425,6 @@ h1.index-heading {
   line-height: 19.6px;
 }
 
-.play-frame {
-  width: min(100%, 390px);
-  height: min(780px, calc(100dvh - 120px));
-  min-height: 560px;
-  border-radius: 28px;
-  overflow: hidden;
-  background: #f7f2ec;
-  box-shadow: 0 0 0 8px #1b1714, var(--shadow-soft);
-  margin: 8px;
-}
-
-.play-frame iframe {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-
 .store-links {
   display: flex;
   flex-wrap: wrap;
