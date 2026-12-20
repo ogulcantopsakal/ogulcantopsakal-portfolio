@@ -9,6 +9,43 @@ const ICONS = {
     '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/></svg>',
 };
 
+// Motion timings come from the CSS tunables in styles.css :root.
+function motionMs(name) {
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+}
+
+// Top-level pieces that enter on their own; nested ones ride with their parent.
+const REVEAL =
+  ".lead, .facts, .filters, .page-title, .project-meta, .project-note, .project-stats, .store-links, " +
+  ".group-heading, .index-heading, .entry, .block, .back, #main > .empty-note, .filter-empty";
+
+const revealer = new IntersectionObserver(
+  (records) => {
+    const step = motionMs("--t-step");
+    const cap = motionMs("--t-cap");
+    let order = 0;
+    for (const record of records) {
+      if (!record.isIntersecting) continue;
+      revealer.unobserve(record.target);
+      record.target.style.setProperty("--d", `${Math.min(order * step, cap)}ms`);
+      record.target.classList.add("in");
+      order += 1;
+    }
+  },
+  { rootMargin: "0px 0px -6% 0px" }
+);
+
+function reveal(element) {
+  element.classList.add("reveal");
+  element.classList.remove("in");
+  revealer.unobserve(element);
+  revealer.observe(element);
+}
+
+function revealIn(root) {
+  root.querySelectorAll(REVEAL).forEach(reveal);
+}
+
 function headOk(url) {
   return fetch(url, { method: "HEAD" }).then(
     (res) => (res.ok ? url : null),
@@ -153,7 +190,7 @@ function platformsOf(project) {
     .filter(Boolean);
 }
 
-function entryMarkup(slug, index) {
+function entryMarkup(slug) {
   const project = SITE.projects[slug];
   const studio = studioName(project.role);
   const platforms = platformsOf(project);
@@ -163,7 +200,7 @@ function entryMarkup(slug, index) {
     detail ? `<span class="year">${escapeHtml(detail)}</span>` : "",
   ].join("");
   return `
-    <a class="entry" href="#/${slug}" data-title="${escapeHtml(project.title)}" data-studio="${escapeHtml(studio)}" data-year="${escapeHtml(project.year || "")}" data-platform="${escapeHtml(platforms.map((name) => `|${name}|`).join(""))}" style="--i:${index}">
+    <a class="entry" href="#/${slug}" data-title="${escapeHtml(project.title)}" data-studio="${escapeHtml(studio)}" data-year="${escapeHtml(project.year || "")}" data-platform="${escapeHtml(platforms.map((name) => `|${name}|`).join(""))}">
       <span class="entry-cover placeholder" data-frame="${slug}"></span>
       <span class="entry-title">${escapeHtml(project.title)}</span>
       <span class="entry-meta">${meta}</span>
@@ -265,7 +302,7 @@ function loadCovers(slugs) {
 
 // heading: h1, h2, h3, or "" for a block whose group heading already names it.
 function indexMarkup(section, heading = "h2", lead = "") {
-  const entries = section.projects.map((slug, index) => entryMarkup(slug, index)).join("");
+  const entries = section.projects.map((slug) => entryMarkup(slug)).join("");
   const title = `
         <a href="#/${section.id}">${escapeHtml(section.title)}</a>
         <span class="count">${section.projects.length}</span>`;
@@ -345,7 +382,21 @@ function filtersMarkup(slugs) {
 
 const filters = { studio: "", platform: "", year: "", query: "" };
 
-function applyFilters({ animate = true } = {}) {
+function syncChips() {
+  for (const chip of document.querySelectorAll("#main .chip")) {
+    chip.setAttribute("aria-pressed", String(filters[chip.dataset.filter] === chip.dataset.value));
+  }
+}
+
+// Show or hide an element; one that comes back enters again instead of popping in.
+function setShown(element, shown, entering = element) {
+  const wasHidden = element.hidden;
+  element.hidden = !shown;
+  if (shown && wasHidden && entering) reveal(entering);
+}
+
+// replay: every shown card enters again (after a chip change faded them all out).
+function applyFilters({ replay = false } = {}) {
   const main = document.querySelector("#main");
   let shown = 0;
   for (const block of main.querySelectorAll(".index-block:not(.about)")) {
@@ -356,29 +407,36 @@ function applyFilters({ animate = true } = {}) {
         (!filters.studio || entry.dataset.studio === filters.studio) &&
         (!filters.platform || entry.dataset.platform.includes(`|${filters.platform}|`)) &&
         (!filters.year || entry.dataset.year === filters.year);
-      entry.hidden = !match;
-      if (match) {
-        entry.style.setProperty("--i", visible);
-        visible += 1;
-      }
+      setShown(entry, match);
+      if (match && replay) reveal(entry);
+      if (match) visible += 1;
     }
-    block.hidden = visible === 0;
+    setShown(block, visible > 0, block.querySelector(".index-heading"));
     const count = block.querySelector(".count");
     if (count) count.textContent = visible;
     shown += visible;
   }
   for (const group of main.querySelectorAll(".group")) {
-    group.hidden = [...group.querySelectorAll(".index-block")].every((block) => block.hidden);
+    const any = [...group.querySelectorAll(".index-block")].some((block) => !block.hidden);
+    setShown(group, any, group.querySelector(".group-heading"));
   }
-  for (const chip of main.querySelectorAll(".chip")) {
-    chip.setAttribute("aria-pressed", String(filters[chip.dataset.filter] === chip.dataset.value));
-  }
+  syncChips();
   const empty = main.querySelector(".filter-empty");
-  if (empty) empty.hidden = shown > 0;
-  if (!animate) return;
-  main.classList.remove("refiltered");
-  void main.offsetWidth;
-  main.classList.add("refiltered");
+  if (empty) setShown(empty, shown === 0);
+}
+
+// Chip change: the chip answers at once, the cards fade out together, then the matches enter.
+let filterTimer = 0;
+
+function refilter() {
+  const main = document.querySelector("#main");
+  syncChips();
+  clearTimeout(filterTimer);
+  main.classList.add("filtering");
+  filterTimer = setTimeout(() => {
+    main.classList.remove("filtering");
+    applyFilters({ replay: true });
+  }, motionMs("--t-exit"));
 }
 
 let renderToken = 0;
@@ -414,6 +472,7 @@ function renderHome() {
       <div class="blocks">${blocks}</div>
     </section>
   `;
+  revealIn(document.querySelector("#main"));
   loadCovers(sections.flatMap((section) => section.projects));
 }
 
@@ -436,6 +495,7 @@ function renderGroup(group) {
     ${groupMarkup(group, "h1", filterBar)}
     <a class="back" href="#/">← Home</a>
   `;
+  revealIn(document.querySelector("#main"));
   loadCovers(slugs);
 }
 
@@ -458,6 +518,7 @@ function renderSection(section) {
     ${empty}
     ${group && group.sections.length > 1 ? `<a class="back" href="#/${group.id}">← ${escapeHtml(group.title)}</a>` : `<a class="back" href="#/">← Home</a>`}
   `;
+  revealIn(document.querySelector("#main"));
   loadCovers(section.projects);
 }
 
@@ -501,8 +562,9 @@ async function renderProject(slug) {
     ? `<a class="back" href="#/${backTo.id}">← ${escapeHtml(backTo.title)}</a>`
     : `<a class="back" href="#/">← Home</a>`;
   const credit = [studioName(project.role), platformsOf(project).join(" / "), project.year].filter(Boolean);
+  const main = document.querySelector("#main");
   const paint = (gallery) => {
-    document.querySelector("#main").innerHTML = `
+    main.innerHTML = `
       <h1 class="page-title">${escapeHtml(project.title)}</h1>
       ${credit.length ? `<p class="project-meta">${credit.map((part) => escapeHtml(part)).join(" · ")}</p>` : ""}
       ${studioName(project.role) === PERSONAL ? `<p class="project-note">Personal project, made on my own time. Not affiliated with any studio or employer.</p>` : ""}
@@ -511,6 +573,7 @@ async function renderProject(slug) {
       <div class="blocks project-copy">${projectBlocks(project, gallery)}</div>
       ${back}
     `;
+    revealIn(main);
   };
 
   paint(`<p class="empty-note">Loading images…</p>`);
@@ -524,7 +587,15 @@ async function renderProject(slug) {
         )
         .join("")}</div>`
     : `<p class="empty-note">Add the pictures for this page to <code>images/${slug}/</code>. Use <code>cover.jpg</code> for the card and <code>01.jpg</code>, <code>02.jpg</code>, and so on for the page. png and webp work too.</p>`;
-  paint(gallery);
+  // Swap only the gallery so the page that already entered does not enter again.
+  const holder = main.querySelector(".project-copy .block:last-child > div");
+  holder.innerHTML = gallery;
+  const loaded = holder.firstElementChild;
+  loaded.classList.add("reveal", "in");
+  loaded.style.setProperty("--d", "0ms");
+  for (const image of holder.querySelectorAll(".shot img")) {
+    if (image.complete && image.naturalWidth) image.classList.add("loaded");
+  }
 }
 
 const MOVED = { "mobile-releases": "releases", "mobile-prototypes": "prototypes", "side-projects": "personal" };
@@ -594,7 +665,20 @@ function paintSlides() {
   lightbox.classList.toggle("single", lightboxShots.length < 2);
 }
 
+let lightboxCloseTimer = 0;
+
+function closeLightbox() {
+  if (!lightbox.open || lightbox.classList.contains("closing")) return;
+  lightbox.classList.add("closing");
+  lightboxCloseTimer = setTimeout(() => {
+    lightbox.classList.remove("closing");
+    lightbox.close();
+  }, motionMs("--t-exit"));
+}
+
 function showLightbox(index) {
+  clearTimeout(lightboxCloseTimer);
+  lightbox.classList.remove("closing");
   lightboxIndex = (index + lightboxShots.length) % lightboxShots.length;
   lightbox.classList.add("instant");
   paintSlides();
@@ -625,9 +709,32 @@ function slideLightbox(direction) {
 }
 
 lightbox.addEventListener("close", () => {
+  clearTimeout(lightboxCloseTimer);
+  lightbox.classList.remove("closing");
   placeTrack(TRACK_CENTER);
-  window.scrollTo(0, lightboxScroll);
+  window.scrollTo({ top: lightboxScroll, behavior: "instant" });
 });
+
+lightbox.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeLightbox();
+});
+
+// Gallery shots fade in as each one arrives instead of popping in.
+document.addEventListener(
+  "load",
+  (event) => {
+    if (event.target.matches?.(".shot img")) event.target.classList.add("loaded");
+  },
+  true
+);
+document.addEventListener(
+  "error",
+  (event) => {
+    if (event.target.matches?.(".shot img")) event.target.classList.add("loaded");
+  },
+  true
+);
 
 lightbox.addEventListener("pointerdown", (event) => {
   if (!lightbox.open || event.target.closest("button") || lightboxShots.length < 2) return;
@@ -706,14 +813,14 @@ document.addEventListener("pointercancel", endGalleryDrag);
 document.addEventListener("input", (event) => {
   if (!event.target.matches(".search input")) return;
   filters.query = event.target.value.trim().toLowerCase();
-  applyFilters({ animate: false });
+  applyFilters();
 });
 
 document.addEventListener("click", (event) => {
   const chip = event.target.closest(".chip");
   if (chip) {
     filters[chip.dataset.filter] = chip.dataset.value;
-    applyFilters();
+    refilter();
     return;
   }
   const shot = event.target.closest(".shot");
@@ -731,7 +838,7 @@ document.addEventListener("click", (event) => {
     ignoreLightboxClick = false;
     return;
   }
-  if (event.target.closest(".lightbox-close") || event.target === lightbox) lightbox.close();
+  if (event.target.closest(".lightbox-close") || event.target === lightbox) closeLightbox();
   if (event.target.closest(".lightbox-prev")) slideLightbox(-1);
   if (event.target.closest(".lightbox-next")) slideLightbox(1);
 });
@@ -742,8 +849,24 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "ArrowRight") slideLightbox(1);
 });
 
+// Page change: the old page fades out, the new one starts at its top (or where it was left) and enters.
+history.scrollRestoration = "manual";
+const scrollMemory = new Map();
+let currentHash = location.hash;
+let leaveTimer = 0;
+
 window.addEventListener("hashchange", () => {
   if (lightbox.open) lightbox.close();
-  route();
+  scrollMemory.set(currentHash, window.scrollY);
+  currentHash = location.hash;
+  clearTimeout(leaveTimer);
+  clearTimeout(filterTimer);
+  const main = document.querySelector("#main");
+  main.classList.add("leaving");
+  leaveTimer = setTimeout(() => {
+    main.classList.remove("leaving", "filtering");
+    route();
+    window.scrollTo({ top: scrollMemory.get(location.hash) || 0, behavior: "instant" });
+  }, motionMs("--t-exit"));
 });
 route();

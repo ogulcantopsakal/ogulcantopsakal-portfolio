@@ -31,6 +31,17 @@
 }
 
 :root {
+  /* Motion tunables: every duration and delay lives here. */
+  --t-press: 120ms;   /* press feedback */
+  --t-hover: 180ms;   /* hover and state colour changes */
+  --t-pop: 420ms;     /* scroll reveal entrance */
+  --t-step: 40ms;     /* stagger step between revealed items */
+  --t-cap: 320ms;     /* stagger total cap (read by site.js) */
+  --t-exit: 160ms;    /* exits: page leave, filter out, lightbox close */
+  --t-modal: 260ms;   /* lightbox open */
+  --t-slide: 280ms;   /* lightbox image slide */
+  --t-image: 400ms;   /* images fading in once loaded */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --color-background: #f5f7fb;
   --color-surface: #ffffff;
   --color-text: #1c2334;
@@ -130,6 +141,7 @@ nav a {
   font-weight: 600;
   line-height: 21px;
   color: var(--color-muted-text);
+  transition: color var(--t-hover) var(--ease-out);
 }
 
 nav a:hover,
@@ -160,6 +172,8 @@ nav a[aria-current="page"] {
   background: var(--color-border);
   color: var(--color-text);
   box-shadow: var(--shadow-soft);
+  transition: box-shadow var(--t-hover) var(--ease-out), translate var(--t-hover) var(--ease-out),
+    scale var(--t-press) var(--ease-out);
 }
 
 .social-link.github {
@@ -279,8 +293,10 @@ input:focus-visible {
   text-transform: uppercase;
 }
 
-.group-heading a {
+.group-heading a,
+.index-heading a {
   color: inherit;
+  transition: color var(--t-hover) var(--ease-out);
 }
 
 .group-heading a:hover {
@@ -318,10 +334,6 @@ h1.group-heading {
   line-height: 38px;
 }
 
-.index-heading a {
-  color: inherit;
-}
-
 .index-heading .count {
   color: var(--color-muted-text);
   font-size: 14px;
@@ -354,8 +366,8 @@ h1.index-heading {
   text-align: center;
   color: var(--color-heading-text);
   overflow: hidden;
-  animation: rise 640ms var(--ease-out) both;
-  animation-delay: min(calc(var(--i, 0) * 28ms), 700ms);
+  transition: box-shadow var(--t-hover) var(--ease-out), translate var(--t-hover) var(--ease-out),
+    scale var(--t-press) var(--ease-out);
 }
 
 .entry:hover {
@@ -387,7 +399,7 @@ h1.index-heading {
   object-position: center;
   display: block;
   opacity: 0;
-  transition: opacity 420ms ease;
+  transition: opacity var(--t-image) var(--ease-out);
 }
 
 .entry-cover.ready img {
@@ -446,6 +458,8 @@ h1.index-heading {
   font-weight: 600;
   line-height: 19.6px;
   text-decoration: none;
+  transition: box-shadow var(--t-hover) var(--ease-out), translate var(--t-hover) var(--ease-out),
+    scale var(--t-press) var(--ease-out);
 }
 
 .store-link:hover {
@@ -476,11 +490,66 @@ h1.index-heading {
     opacity: 0;
     transform: translateY(12px);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-.refiltered .entry:not([hidden]) {
-  animation: rise 520ms var(--ease-out) both;
-  animation-delay: min(calc(var(--i, 0) * 22ms), 400ms);
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes settle {
+  from { scale: 0.96; }
+}
+
+/* Scroll reveal: site.js adds .reveal, then .in (with a capped --d stagger) once in view. */
+.reveal {
+  opacity: 0;
+}
+
+.reveal.in {
+  opacity: 1;
+  animation: rise var(--t-pop) var(--ease-out) var(--d, 0ms) both;
+}
+
+/* Exits run all at once and shorter than the entrance. */
+#main.leaving,
+.filtering .entry:not([hidden]) {
+  animation: fade-out var(--t-exit) var(--ease-out) both;
+}
+
+/* Press and hover feedback; the hover lift only where hover is real. */
+.entry:active,
+.shot:active {
+  scale: 0.98;
+}
+
+.social-link:active,
+.store-link:active,
+.chip:active {
+  scale: 0.95;
+}
+
+.lightbox button:active {
+  scale: 0.92;
+}
+
+@media (hover: hover) {
+  .entry:hover {
+    translate: 0 -2px;
+  }
+
+  .social-link:hover,
+  .store-link:hover {
+    translate: 0 -1px;
+  }
 }
 
 .facts {
@@ -593,6 +662,8 @@ h1.index-heading {
   line-height: 19.6px;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+  transition: background-color var(--t-hover) var(--ease-out), color var(--t-hover) var(--ease-out),
+    scale var(--t-press) var(--ease-out);
 }
 
 .chip:hover {
@@ -684,6 +755,7 @@ h1.index-heading {
   line-height: 19.6px;
   text-decoration: underline;
   text-underline-offset: 0.2em;
+  transition: color var(--t-hover) var(--ease-out);
 }
 
 .back:hover {
@@ -732,6 +804,7 @@ h1.index-heading {
   border-radius: 16px;
   background: transparent;
   cursor: zoom-in;
+  transition: scale var(--t-press) var(--ease-out);
 }
 
 .shot img {
@@ -742,6 +815,12 @@ h1.index-heading {
   border-radius: 16px;
   background: var(--color-surface);
   pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--t-image) var(--ease-out);
+}
+
+.shot img.loaded {
+  opacity: 1;
 }
 
 code {
@@ -768,10 +847,21 @@ code {
   display: flex;
   align-items: center;
   justify-content: center;
+  animation: fade-in var(--t-modal) var(--ease-out) both;
 }
 
 .lightbox::backdrop {
   background: rgba(31, 22, 51, 0.92);
+  animation: fade-in var(--t-modal) var(--ease-out) both;
+}
+
+.lightbox[open] .lightbox-viewport {
+  animation: settle var(--t-modal) var(--ease-out) both;
+}
+
+.lightbox.closing,
+.lightbox.closing::backdrop {
+  animation: fade-out var(--t-exit) var(--ease-out) both;
 }
 
 .lightbox img {
@@ -798,7 +888,7 @@ code {
   height: 100%;
   width: 300%;
   transform: translateX(-33.333%);
-  transition: transform 280ms var(--ease-out);
+  transition: transform var(--t-slide) var(--ease-out);
 }
 
 .lightbox.dragging .lightbox-track,
@@ -846,6 +936,7 @@ code {
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
+  transition: background-color var(--t-hover) var(--ease-out), scale var(--t-press) var(--ease-out);
 }
 
 .lightbox button:hover {
@@ -880,18 +971,40 @@ code {
   text-align: center;
 }
 
+/* Reduced motion: no travel, scale or smooth scroll; changes become short fades. */
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-pop: 180ms;
+    --t-step: 0ms;
+    --t-cap: 0ms;
+    --t-modal: 160ms;
+    --t-slide: 120ms;
+    --t-image: 160ms;
+  }
+
   html {
     scroll-behavior: auto;
   }
 
-  .entry,
-  .refiltered .entry:not([hidden]) {
+  .reveal.in {
+    animation-name: fade-in;
+  }
+
+  .lightbox[open] .lightbox-viewport {
     animation: none;
   }
 
-  .entry-cover img {
-    transition: none;
+  .entry:active,
+  .shot:active,
+  .social-link:active,
+  .store-link:active,
+  .chip:active,
+  .lightbox button:active,
+  .entry:hover,
+  .social-link:hover,
+  .store-link:hover {
+    scale: none;
+    translate: none;
   }
 }
 
