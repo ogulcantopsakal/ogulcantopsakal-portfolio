@@ -75,7 +75,8 @@ const SITE = {
       "title": "Personal Projects",
       "projects": [
         "chess-collect",
-        "dicey-heights"
+        "dicey-heights",
+        "match-up-blocks-endless"
       ]
     },
     {
@@ -607,6 +608,14 @@ const SITE = {
       "platform": "Web",
       "year": "2026",
       "play": "https://diceyheights.ogulcantopsakal.com/"
+    },
+    "match-up-blocks-endless": {
+      "title": "Match Up Blocks",
+      "summary": "Fill one board after another with colorful blocks. How long can you last?\n\nMatch Up Blocks is a personal side project: an endless block puzzle. Tap a block and it finds its own place on the 4x4 board. When a block does not fit, the unfinished board waits on a small shelf and comes back once the next one is full. The round ends when the shelf runs out of room, and every board you filled stacks up into a tower.\n\nThe blocks get bigger as you go, and each new set is chosen to match how the round is going.\n\nIt runs in the browser on phone and desktop.",
+      "role": "Personal · Web / Puzzle",
+      "platform": "Web",
+      "year": "2026",
+      "play": "https://matchupblocks.ogulcantopsakal.com/"
     }
   }
 };
